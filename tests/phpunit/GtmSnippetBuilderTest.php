@@ -56,6 +56,12 @@ class GtmSnippetBuilderTest extends MediaWikiIntegrationTestCase {
 		$this->assertStringContainsString( 'window.dataLayer.push(', $js );
 		$this->assertStringContainsString( '"wgPageName":"Main_Page"', $js );
 		$this->assertStringContainsString( '"wgUserId":42', $js );
+		// 変数 push は gtm.js イベント（ブートストラップ）より前に出力されること。
+		$this->assertLessThan(
+			strpos( $js, "event:'gtm.js'" ),
+			strpos( $js, 'window.dataLayer.push(' ),
+			'変数 push は GTM ブートストラップより前に置かれる必要がある'
+		);
 	}
 
 	public function testInlineScriptEscapesScriptBreakout() {

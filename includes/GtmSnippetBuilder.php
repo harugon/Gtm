@@ -62,19 +62,20 @@ class GtmSnippetBuilder {
 		$id = self::jsString( $this->containerId );
 		$src = self::jsString( $this->scriptSrc );
 
-		$js = <<<JS
-window.dataLayer = window.dataLayer || [];
+		// コンテナロード（Initialization / All Pages）で発火するタグからも
+		// 参照できるよう、変数の push は GTM ブートストラップより前に出力する。
+		$push = '';
+		if ( $this->dataLayerPayload !== [] ) {
+			$push = "\nwindow.dataLayer.push( " . self::jsValue( $this->dataLayerPayload ) . ' );';
+		}
+
+		return <<<JS
+window.dataLayer = window.dataLayer || [];{$push}
 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src={$src}+'?id='+i+dl;f.parentNode.insertBefore(j,f);
 })(window,document,'script','dataLayer',{$id});
 JS;
-
-		if ( $this->dataLayerPayload !== [] ) {
-			$js .= "\nwindow.dataLayer.push( " . self::jsValue( $this->dataLayerPayload ) . " );";
-		}
-
-		return $js;
 	}
 
 	/**
