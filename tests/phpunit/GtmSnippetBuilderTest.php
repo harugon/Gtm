@@ -65,9 +65,10 @@ class GtmSnippetBuilderTest extends MediaWikiIntegrationTestCase {
 			[ 'wgTitle' => '</script><script>alert(1)</script>' ]
 		);
 		$js = $builder->getInlineScript();
-		// The raw closing tag must never appear verbatim inside the script.
+		// 生の閉じタグがスクリプト内にそのまま現れてはならない（< にエスケープされる）。
 		$this->assertStringNotContainsString( '</script>', $js );
-		$this->assertStringContainsString( '<', $js );
+		$this->assertStringNotContainsString( '<script>', $js );
+		$this->assertStringContainsString( '\u003C', $js );
 	}
 
 	public function testGatewaySrcIsUsed() {

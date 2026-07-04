@@ -7,11 +7,10 @@ namespace MediaWiki\Extension\Gtm;
 use MediaWiki\Html\Html;
 
 /**
- * Pure builder for the Google Tag Manager JavaScript / HTML snippets.
+ * Google Tag Manager の JavaScript / HTML スニペットを生成する純粋なビルダー。
  *
- * All values that are interpolated into inline JavaScript are encoded with
- * JSON_HEX_TAG (and friends) so that a payload such as "</script>" cannot break
- * out of the surrounding <script> element.
+ * インラインスクリプトへ埋め込む値はすべて JSON_HEX_TAG 等でエンコードするため、
+ * "</script>" のようなペイロードでも周囲の <script> 要素を閉じることはできない。
  */
 class GtmSnippetBuilder {
 
@@ -27,9 +26,9 @@ class GtmSnippetBuilder {
 	private $dataLayerPayload;
 
 	/**
-	 * @param string $containerId Container ID, e.g. "GTM-XXXXXX".
-	 * @param string $scriptSrc Base URL/path for gtm.js (host or first-party path).
-	 * @param array $dataLayerPayload Key/value pairs pushed onto the dataLayer.
+	 * @param string $containerId コンテナ ID（例: "GTM-XXXXXX"）
+	 * @param string $scriptSrc gtm.js のベース URL / パス（ホストまたは 1st-party パス）
+	 * @param array $dataLayerPayload dataLayer に push するキー/値のペア
 	 */
 	public function __construct( string $containerId, string $scriptSrc, array $dataLayerPayload = [] ) {
 		$this->containerId = $containerId;
@@ -38,14 +37,14 @@ class GtmSnippetBuilder {
 	}
 
 	/**
-	 * @return string Default gtm.js host (no trailing path).
+	 * @return string 既定の gtm.js ホスト（末尾パスなし）
 	 */
 	public static function getDefaultScriptSrc(): string {
 		return self::GTM_HOST . '/gtm.js';
 	}
 
 	/**
-	 * Whether the given string is a well-formed GTM container ID.
+	 * 与えられた文字列が正しい形式の GTM コンテナ ID かどうか。
 	 *
 	 * @param string $id
 	 * @return bool
@@ -55,9 +54,9 @@ class GtmSnippetBuilder {
 	}
 
 	/**
-	 * Build the inline bootstrap script (and optional dataLayer push).
+	 * インラインのブートストラップスクリプト（および任意の dataLayer push）を生成する。
 	 *
-	 * @return string JavaScript source, safe to embed inside a <script> element.
+	 * @return string <script> 要素内に安全に埋め込める JavaScript ソース
 	 */
 	public function getInlineScript(): string {
 		$id = self::jsString( $this->containerId );
@@ -79,10 +78,10 @@ JS;
 	}
 
 	/**
-	 * Build the Google Consent Mode default script. Must be emitted before the
-	 * GTM bootstrap so that defaults are registered before any tag fires.
+	 * Google Consent Mode の既定値スクリプトを生成する。タグ発火前に既定値を
+	 * 登録するため、GTM ブートストラップより前に出力する必要がある。
 	 *
-	 * @param array $defaults Consent defaults, e.g. [ 'ad_storage' => 'denied' ].
+	 * @param array $defaults 同意の既定値（例: [ 'ad_storage' => 'denied' ]）
 	 * @return string
 	 */
 	public static function getConsentScript( array $defaults ): string {
@@ -95,10 +94,10 @@ JS;
 	}
 
 	/**
-	 * Build the <noscript> iframe fallback.
+	 * <noscript> の iframe フォールバックを生成する。
 	 *
 	 * @param string $containerId
-	 * @return string HTML string.
+	 * @return string HTML 文字列
 	 */
 	public static function getNoScript( string $containerId ): string {
 		$url = self::GTM_HOST . '/ns.html?id=' . rawurlencode( $containerId );
@@ -112,8 +111,8 @@ JS;
 	}
 
 	/**
-	 * Encode a string as a JavaScript string literal, neutralising any
-	 * "</script>" / quote / ampersand breakout.
+	 * 文字列を JavaScript の文字列リテラルとしてエンコードし、
+	 * "</script>" / クォート / アンパサンドによる脱出を無害化する。
 	 *
 	 * @param string $value
 	 * @return string
@@ -127,7 +126,7 @@ JS;
 	}
 
 	/**
-	 * Encode an arbitrary value as JSON safe for inline-script embedding.
+	 * 任意の値を、インラインスクリプトへの埋め込みに安全な JSON にエンコードする。
 	 *
 	 * @param mixed $value
 	 * @return string

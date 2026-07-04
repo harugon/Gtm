@@ -22,7 +22,7 @@ class Hooks implements BeforePageDisplayHook, SkinAfterBottomScriptsHook {
 	}
 
 	/**
-	 * Extract the configured keys from the JSVars into a dataLayer payload.
+	 * 設定されたキーを JSVars から抽出し、dataLayer 用のペイロードを構築する。
 	 *
 	 * @param string[] $gtmDataKeys
 	 * @param array $jsVars
@@ -39,8 +39,8 @@ class Hooks implements BeforePageDisplayHook, SkinAfterBottomScriptsHook {
 	}
 
 	/**
-	 * Wrap inline JavaScript in a <script> element, adding the CSP nonce
-	 * (and, optionally, extra attributes) when available.
+	 * インライン JavaScript を <script> 要素で包み、利用可能なら CSP nonce
+	 * （および任意の追加属性）を付与する。
 	 *
 	 * @param string $js
 	 * @param OutputPage $out
@@ -59,7 +59,7 @@ class Hooks implements BeforePageDisplayHook, SkinAfterBottomScriptsHook {
 	}
 
 	/**
-	 * Inject GTM into the page <head>.
+	 * ページの <head> に GTM を挿入する。
 	 *
 	 * @param OutputPage $out
 	 * @param Skin $skin
@@ -67,7 +67,7 @@ class Hooks implements BeforePageDisplayHook, SkinAfterBottomScriptsHook {
 	 */
 	public function onBeforePageDisplay( $out, $skin ): void {
 		$containerId = (string)$this->config->get( 'GtmId' );
-		// No (or malformed) container ID: do nothing, silently.
+		// コンテナ ID が未設定・不正な場合はエラーを出さず何もしない。
 		if ( !GtmSnippetBuilder::isValidContainerId( $containerId ) ) {
 			return;
 		}
@@ -78,17 +78,17 @@ class Hooks implements BeforePageDisplayHook, SkinAfterBottomScriptsHook {
 
 		$scriptSrc = GtmSnippetBuilder::getDefaultScriptSrc();
 		if ( $useGateway ) {
-			// First-party Google Tag Gateway path, e.g. /metrics or /analytics.
+			// 1st-party Google タグ ゲートウェイのパス（例: /metrics や /analytics）。
 			$scriptSrc = $gatewayPath;
 		} else {
-			// Allow the GTM host through CSP only when not using the first-party gateway.
+			// ゲートウェイ未使用時のみ、GTM ホストを CSP で許可する。
 			$csp = $out->getCSP();
 			if ( $csp ) {
 				$csp->addScriptSrc( 'https://www.googletagmanager.com' );
 			}
 		}
 
-		// Google Consent Mode defaults must precede the GTM bootstrap.
+		// Consent Mode の既定値は GTM ブートストラップより前に出力する。
 		if ( (bool)$this->config->get( 'GtmConsentMode' ) ) {
 			$consentDefaults = (array)$this->config->get( 'GtmConsentDefaults' );
 			if ( $consentDefaults !== [] ) {
@@ -99,13 +99,13 @@ class Hooks implements BeforePageDisplayHook, SkinAfterBottomScriptsHook {
 			}
 		}
 
-		// Before tag (raw HTML injected ahead of the GTM snippet).
+		// 事前タグ（GTM スニペットの前に挿入する生 HTML）。
 		$beforeTag = (string)$this->config->get( 'GtmBeforeTag' );
 		if ( $beforeTag !== '' ) {
 			$out->addHeadItem( 'gtm-before', $beforeTag );
 		}
 
-		// GTM bootstrap + optional dataLayer push.
+		// GTM ブートストラップ + 任意の dataLayer push。
 		$payload = $this->buildDataLayerPayload(
 			(array)$this->config->get( 'GtmData' ),
 			$out->getJSVars()
@@ -116,7 +116,7 @@ class Hooks implements BeforePageDisplayHook, SkinAfterBottomScriptsHook {
 			$this->wrapScript( $builder->getInlineScript(), $out, (array)$this->config->get( 'GtmAttribs' ) )
 		);
 
-		// After tag (raw HTML injected after the GTM snippet).
+		// 事後タグ（GTM スニペットの後に挿入する生 HTML）。
 		$afterTag = (string)$this->config->get( 'GtmAfterTag' );
 		if ( $afterTag !== '' ) {
 			$out->addHeadItem( 'gtm-after', $afterTag );
@@ -124,7 +124,7 @@ class Hooks implements BeforePageDisplayHook, SkinAfterBottomScriptsHook {
 	}
 
 	/**
-	 * Inject the <noscript> fallback at the end of <body>.
+	 * <body> 末尾に <noscript> フォールバックを挿入する。
 	 *
 	 * @param Skin $skin
 	 * @param string &$text
@@ -140,8 +140,8 @@ class Hooks implements BeforePageDisplayHook, SkinAfterBottomScriptsHook {
 			return true;
 		}
 
-		// With the first-party gateway enabled we suppress the <noscript>
-		// iframe to avoid a third-party call to googletagmanager.com.
+		// 1st-party ゲートウェイ有効時は、googletagmanager.com への
+		// サードパーティ呼び出しを避けるため <noscript> iframe を抑止する。
 		if ( (bool)$this->config->get( 'GtmTagGateway' )
 			&& (string)$this->config->get( 'GtmTagGatewayPath' ) !== ''
 		) {

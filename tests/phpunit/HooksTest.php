@@ -12,6 +12,7 @@ use MediaWikiIntegrationTestCase;
 
 /**
  * @covers \MediaWiki\Extension\Gtm\Hooks
+ * @group Database
  */
 class HooksTest extends MediaWikiIntegrationTestCase {
 
