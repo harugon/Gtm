@@ -1,64 +1,80 @@
 {
-  "name": "Gtm",
-  "version": "1.2.0",
-  "author": ["harugon"],
-  "url": "https://github.com/harugon/Gtm",
-  "descriptionmsg": "gtm-desc",
-  "license-name": "MIT",
-  "type": "other",
-  "requires": {
-    "MediaWiki": ">= 1.39.0"
-  },
-  "MessagesDirs": {
-    "Gtm": ["i18n"]
-  },
-  "AutoloadNamespaces": {
-    "MediaWiki\\Extension\\Gtm\\": "includes/",
-    "MediaWiki\\Extension\\Gtm\\test\\": "test/"
-  },
-  "HookHandlers": {
-    "main": {
-      "class": "MediaWiki\\Extension\\Gtm\\Hooks",
-      "services": ["MainConfig"]
-    }
-  },
-  "Hooks": {
-    "BeforePageDisplay": "main",
-    "SkinAfterBottomScripts": "main"
-  },
-  "config": {
-    "GtmId": {
-      "value": "",
-      "description": "Container ID, formatted as \"GTM-XXXXXX\"."
-    },
-    "GtmNoScript": {
-      "value": true,
-      "description": "Add <noscript> fallback (iframe to ns.html). Set false to disable."
-    },
-    "GtmAttribs": {
-      "value": null,
-      "description": "Attributes for the main <script> tag. nonce is auto-injected if CSP supports it."
-    },
-    "GtmData": {
-      "value": [""],
-      "description": "Keys to pull from OutputPage::getJSVars() and push into dataLayer."
-    },
-    "GtmBeforeTag": {
-      "value": "",
-      "description": "Raw HTML to inject before GTM script."
-    },
-    "GtmAfterTag": {
-      "value": "",
-      "description": "Raw HTML to inject after GTM script."
-    },
-    "GtmTagGatewayPath": {
-      "value": "/metrics",
-      "description": "Path for first-party Google Tag Gateway (e.g. /metrics or /analytics)."
-    },
-    "GtmTagGateway": {
-      "value": false,
-      "description": "Enable first-party tag gateway (use GtmTagGatewayPath for gtm.js). When true, noscript is suppressed."
-    }
-  },
-  "manifest_version": 2
+	"name": "Gtm",
+	"version": "1.3.0",
+	"author": ["harugon"],
+	"url": "https://github.com/harugon/Gtm",
+	"descriptionmsg": "gtm-desc",
+	"license-name": "MIT",
+	"type": "other",
+	"requires": {
+		"MediaWiki": ">= 1.43.0"
+	},
+	"MessagesDirs": {
+		"Gtm": ["i18n"]
+	},
+	"AutoloadNamespaces": {
+		"MediaWiki\\Extension\\Gtm\\": "includes/"
+	},
+	"TestAutoloadNamespaces": {
+		"MediaWiki\\Extension\\Gtm\\Tests\\": "tests/phpunit/"
+	},
+	"HookHandlers": {
+		"main": {
+			"class": "MediaWiki\\Extension\\Gtm\\Hooks",
+			"services": ["MainConfig"]
+		}
+	},
+	"Hooks": {
+		"BeforePageDisplay": "main",
+		"SkinAfterBottomScripts": "main"
+	},
+	"config": {
+		"GtmId": {
+			"value": "",
+			"description": "Container ID, formatted as \"GTM-XXXXXX\"."
+		},
+		"GtmNoScript": {
+			"value": true,
+			"description": "Add <noscript> fallback (iframe to ns.html). Set false to disable."
+		},
+		"GtmAttribs": {
+			"value": [],
+			"description": "Attributes for the main <script> tag. nonce is auto-injected if CSP supports it."
+		},
+		"GtmData": {
+			"value": [],
+			"description": "Keys to pull from OutputPage::getJSVars() and push into dataLayer."
+		},
+		"GtmBeforeTag": {
+			"value": "",
+			"description": "Raw HTML to inject before GTM script."
+		},
+		"GtmAfterTag": {
+			"value": "",
+			"description": "Raw HTML to inject after GTM script."
+		},
+		"GtmTagGatewayPath": {
+			"value": "/metrics",
+			"description": "Path for first-party Google Tag Gateway (e.g. /metrics or /analytics)."
+		},
+		"GtmTagGateway": {
+			"value": false,
+			"description": "Enable first-party tag gateway (use GtmTagGatewayPath for gtm.js). When true, noscript is suppressed."
+		},
+		"GtmConsentMode": {
+			"value": false,
+			"description": "Emit a Google Consent Mode 'default' command before GTM. See GtmConsentDefaults."
+		},
+		"GtmConsentDefaults": {
+			"value": {
+				"ad_storage": "denied",
+				"ad_user_data": "denied",
+				"ad_personalization": "denied",
+				"analytics_storage": "denied",
+				"wait_for_update": 500
+			},
+			"description": "Default consent state passed to gtag('consent','default', ...) when GtmConsentMode is true."
+		}
+	},
+	"manifest_version": 2
 }

@@ -1,38 +1,37 @@
 <?php
 
-declare(strict_types=1);
+declare( strict_types=1 );
 
 namespace MediaWiki\Extension\Gtm;
 
-use Config;
-use Html;
+use MediaWiki\Config\Config;
 use MediaWiki\Hook\BeforePageDisplayHook;
 use MediaWiki\Hook\SkinAfterBottomScriptsHook;
-use OutputPage;
-use Skin;
+use MediaWiki\Html\Html;
 
-class Hooks implements BeforePageDisplayHook, SkinAfterBottomScriptsHook
-{
+class Hooks implements BeforePageDisplayHook, SkinAfterBottomScriptsHook {
 
 	/** @var Config */
 	private $config;
 
-	public function __construct(Config $config)
-	{
+	/**
+	 * @param Config $config
+	 */
+	public function __construct( Config $config ) {
 		$this->config = $config;
 	}
 
 	/**
-	 * 指定キーのみを JSVars から抽出して dataLayer に渡すペイロードを構築
+	 * Extract the configured keys from the JSVars into a dataLayer payload.
+	 *
 	 * @param string[] $gtmDataKeys
 	 * @param array $jsVars
 	 * @return array
 	 */
-	private function buildDataLayerPayload(array $gtmDataKeys, array $jsVars): array
-	{
+	private function buildDataLayerPayload( array $gtmDataKeys, array $jsVars ): array {
 		$payload = [];
-		foreach ($gtmDataKeys as $key) {
-			if ($key !== '' && array_key_exists($key, $jsVars)) {
+		foreach ( $gtmDataKeys as $key ) {
+			if ( is_string( $key ) && $key !== '' && array_key_exists( $key, $jsVars ) ) {
 				$payload[$key] = $jsVars[$key];
 			}
 		}
@@ -40,110 +39,116 @@ class Hooks implements BeforePageDisplayHook, SkinAfterBottomScriptsHook
 	}
 
 	/**
-	 * head に GTM を挿入
+	 * Wrap inline JavaScript in a <script> element, adding the CSP nonce
+	 * (and, optionally, extra attributes) when available.
+	 *
+	 * @param string $js
+	 * @param OutputPage $out
+	 * @param array $attribs
+	 * @return string
+	 */
+	private function wrapScript( string $js, $out, array $attribs = [] ): string {
+		$csp = $out->getCSP();
+		if ( $csp ) {
+			$nonce = $csp->getNonce();
+			if ( is_string( $nonce ) && $nonce !== '' ) {
+				$attribs['nonce'] = $nonce;
+			}
+		}
+		return Html::rawElement( 'script', $attribs, $js );
+	}
+
+	/**
+	 * Inject GTM into the page <head>.
+	 *
 	 * @param OutputPage $out
 	 * @param Skin $skin
 	 * @return void
 	 */
-	public function onBeforePageDisplay($out, $skin): void
-	{
-		$containerId = (string)$this->config->get('GtmId');
-		// コンテナ未設定 エラー出さずに何もしない
-		if ($containerId === '') {
+	public function onBeforePageDisplay( $out, $skin ): void {
+		$containerId = (string)$this->config->get( 'GtmId' );
+		// No (or malformed) container ID: do nothing, silently.
+		if ( !GtmSnippetBuilder::isValidContainerId( $containerId ) ) {
 			return;
 		}
 
-		$gtmDataKeys         = (array)$this->config->get('GtmData');
-		$gtmAttribs          = (array)($this->config->get('GtmAttribs') ?? []);
-		$gtmBeforeTag        = (string)$this->config->get('GtmBeforeTag');
-		$gtmAfterTag         = (string)$this->config->get('GtmAfterTag');
-		$gatewayPath         = (string)$this->config->get('GtmTagGatewayPath');
-		$gateway     = (bool)$this->config->get('GtmTagGateway');
+		$gateway = (bool)$this->config->get( 'GtmTagGateway' );
+		$gatewayPath = (string)$this->config->get( 'GtmTagGatewayPath' );
+		$useGateway = $gateway && $gatewayPath !== '';
 
-		// dataLayer ペイロード構築
-		$payload = [];
-		if (isset($gtmDataKeys[0])) {
-			$payload = $this->buildDataLayerPayload($gtmDataKeys, $out->getJSVars());
-		}
-
-		// スクリプト属性に CSP nonce を付与 
-		$csp = $out->getCSP();
-		if ($csp) {
-			$nonce = $csp->getNonce();
-			if ($nonce) {
-				$gtmAttribs['nonce'] = $nonce;
+		$scriptSrc = GtmSnippetBuilder::getDefaultScriptSrc();
+		if ( $useGateway ) {
+			// First-party Google Tag Gateway path, e.g. /metrics or /analytics.
+			$scriptSrc = $gatewayPath;
+		} else {
+			// Allow the GTM host through CSP only when not using the first-party gateway.
+			$csp = $out->getCSP();
+			if ( $csp ) {
+				$csp->addScriptSrc( 'https://www.googletagmanager.com' );
 			}
 		}
 
-
-		// ゲートウェイを使う場合だけ差し替え
-		$gtmScriptSrc = 'https://www.googletagmanager.com/gtm.js';
-		if ($gateway && $gatewayPath !== '') {
-			// Google タグ ゲートウェイ用に予約されている Web サイト上のパス。
-			///metrics、/securemetric、/analytics などの単語またはその他の単語を選択します。
-			$gtmScriptSrc = $gatewayPath;
+		// Google Consent Mode defaults must precede the GTM bootstrap.
+		if ( (bool)$this->config->get( 'GtmConsentMode' ) ) {
+			$consentDefaults = (array)$this->config->get( 'GtmConsentDefaults' );
+			if ( $consentDefaults !== [] ) {
+				$out->addHeadItem(
+					'gtm-consent',
+					$this->wrapScript( GtmSnippetBuilder::getConsentScript( $consentDefaults ), $out )
+				);
+			}
 		}
 
-		// 事前タグ
-		if ($gtmBeforeTag !== '') {
-			$out->addHeadItem('gtm-before', $gtmBeforeTag);
+		// Before tag (raw HTML injected ahead of the GTM snippet).
+		$beforeTag = (string)$this->config->get( 'GtmBeforeTag' );
+		if ( $beforeTag !== '' ) {
+			$out->addHeadItem( 'gtm-before', $beforeTag );
 		}
 
-		// GTM 
-		$inlined = <<<JS
-window.dataLayer = window.dataLayer || [];
-(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='{$gtmScriptSrc}?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','{$containerId}');
-JS;
-
-		$pushLine = '';
-		if (!empty($payload)) {
-			$pushLine = 'window.dataLayer.push(' . json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ');';
-		}
-
-		$html = Html::rawElement(
-			'script',
-			$gtmAttribs,
-			sprintf($inlined, $pushLine)
+		// GTM bootstrap + optional dataLayer push.
+		$payload = $this->buildDataLayerPayload(
+			(array)$this->config->get( 'GtmData' ),
+			$out->getJSVars()
 		);
-		$out->addHeadItem('gtm-script', $html);
+		$builder = new GtmSnippetBuilder( $containerId, $scriptSrc, $payload );
+		$out->addHeadItem(
+			'gtm-script',
+			$this->wrapScript( $builder->getInlineScript(), $out, (array)$this->config->get( 'GtmAttribs' ) )
+		);
 
-		// 事後タグ
-		if ($gtmAfterTag !== '') {
-			$out->addHeadItem('gtm-after', $gtmAfterTag);
+		// After tag (raw HTML injected after the GTM snippet).
+		$afterTag = (string)$this->config->get( 'GtmAfterTag' );
+		if ( $afterTag !== '' ) {
+			$out->addHeadItem( 'gtm-after', $afterTag );
 		}
 	}
 
 	/**
-	 * body 末尾に noscript　を挿入
+	 * Inject the <noscript> fallback at the end of <body>.
+	 *
 	 * @param Skin $skin
 	 * @param string &$text
 	 * @return bool
 	 */
-	public function onSkinAfterBottomScripts($skin, &$text): bool
-	{
-		$containerId    = (string)$this->config->get('GtmId');
-		$noScript = (bool)$this->config->get('GtmNoScript');
-		$gateway = (bool)$this->config->get('GtmTagGateway');
-
-		// コンテナ未設定 or noscript 無効 追加しない
-		if ($containerId === '' || !$noScript) {
+	public function onSkinAfterBottomScripts( $skin, &$text ): bool {
+		$containerId = (string)$this->config->get( 'GtmId' );
+		if ( !GtmSnippetBuilder::isValidContainerId( $containerId ) ) {
 			return true;
 		}
 
-		// ゲートウェイ有効時は 3rd-party 呼び出しを避けるため noscript  追加しない
-		if ($gateway) {
+		if ( !(bool)$this->config->get( 'GtmNoScript' ) ) {
 			return true;
 		}
 
-		// ns.html 追加
-		$noscript = <<<HTML
-<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={$containerId}"
-height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-HTML;
-		$text .= $noscript;
+		// With the first-party gateway enabled we suppress the <noscript>
+		// iframe to avoid a third-party call to googletagmanager.com.
+		if ( (bool)$this->config->get( 'GtmTagGateway' )
+			&& (string)$this->config->get( 'GtmTagGatewayPath' ) !== ''
+		) {
+			return true;
+		}
+
+		$text .= GtmSnippetBuilder::getNoScript( $containerId );
 
 		return true;
 	}

@@ -1,3 +1,6 @@
 {
-  "gtm-desc": "Google Tag Manager"
+	"@metadata": {
+		"authors": ["harugon"]
+	},
+	"gtm-desc": "Adds the Google Tag Manager container snippet to every page"
 }

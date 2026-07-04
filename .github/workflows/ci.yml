@@ -1,48 +1,58 @@
 name: CI
-on: [push]
+on: [push, pull_request]
+
 jobs:
-  build:
+  lint:
+    name: Lint & code style
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          tools: composer
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress
+      - name: Run lint, phpcs and minus-x
+        run: composer test
+
+  phpunit:
+    name: PHPUnit (MediaWiki ${{ matrix.mediawiki }})
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        include:
-          - mediawiki_version: 1_35
-          - mediawiki_version: 1_36
-          - mediawiki_version: 1_37
-    env:
-      EXT_NAME: Gtm
+        mediawiki: ['REL1_43']
     steps:
-      - name: MySQL
-        run: |
-          sudo systemctl start mysql.service
-          mysql -uroot -h127.0.0.1 -proot -e 'CREATE DATABASE IF NOT EXISTS mediawiki;'
-      - name: Setup PHP 7.4
-        run: sudo update-alternatives --set php /usr/bin/php7.4
-      - name: MediaWiki
-        uses: actions/checkout@v2
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: mbstring, intl, sqlite3, calendar
+          tools: composer
+      - name: Checkout MediaWiki
+        uses: actions/checkout@v4
         with:
           repository: wikimedia/mediawiki
-          ref: REL${{ matrix.mediawiki_version }}
-          path: ./w
-      - name: MediaWik install
-        run: |
-          composer install --prefer-dist --no-progress --no-suggest
-          php maintenance/install.php --dbname=mediawiki --dbserver="127.0.0.1" --dbuser=root --dbpass=root --lang=ja --pass=7M3p8JZMhm "Wiki Name" "Admin"
-        working-directory: ./w
-      - name: Extenion
-        uses: actions/checkout@v2
+          ref: ${{ matrix.mediawiki }}
+          path: mediawiki
+      - name: Checkout extension
+        uses: actions/checkout@v4
         with:
-          path: ./w/extensions/${{ env.EXT_NAME }}
-      - name: Extension install
+          path: mediawiki/extensions/Gtm
+      - name: Install MediaWiki dependencies
+        working-directory: mediawiki
+        run: composer install --prefer-dist --no-progress
+      - name: Install MediaWiki (SQLite)
+        working-directory: mediawiki
         run: |
-          composer install
-        working-directory: ./w/extensions/${{ env.EXT_NAME }}
-      - name: LocalSettings install
-        run: |
-          echo 'wfLoadExtension( "${{ env.EXT_NAME }}" );' >> LocalSettings.php
-        working-directory: ./w
-      - name: Run Tests
-        run: >
-          php tests/phpunit/phpunit.php extensions/Gtm/tests/GtmHooksTest.php
-        working-directory: ./w
-    # Add a test script to composer.json, for ins
+          php maintenance/install.php \
+            --dbtype=sqlite --dbpath="$(pwd)/cache" \
+            --scriptpath="" --pass=AdminPassword123 TestWiki Admin
+      - name: Enable extension
+        working-directory: mediawiki
+        run: echo "wfLoadExtension( 'Gtm' );" >> LocalSettings.php
+      - name: Run PHPUnit
+        working-directory: mediawiki
+        run: php tests/phpunit/phpunit.php extensions/Gtm/tests/phpunit/

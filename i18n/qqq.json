@@ -1,3 +1,6 @@
 {
-  "gtm-desc": "{{desc|name=gtm}}"
+	"@metadata": {
+		"authors": ["harugon"]
+	},
+	"gtm-desc": "{{desc|name=Gtm|url=https://github.com/harugon/Gtm}}"
 }

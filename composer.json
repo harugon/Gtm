@@ -1,55 +1,52 @@
 {
-  "name": "harugon/gtm",
-  "type": "mediawiki-extension",
-  "description": "Google Tag Manger",
-  "keywords": [
-    "MediaWiki",
-    "Google Tag Manger"
-  ],
-  "license": "MIT",
-  "authors": [
-    {
-      "name": "harugon",
-      "email": "info@harugon.com",
-      "role": "Developer"
-    }
-  ],
-  "require": {
-    "php": ">=7.2",
-     "composer/installers": "~1.0"
-  },
-  "require-dev": {
-    "mediawiki/mediawiki-codesniffer": "38.0.0",
-    "mediawiki/minus-x": "1.1.1",
-    "squizlabs/php_codesniffer": "3.*",
-    "ockcyp/covers-validator": "1.3.3",
-    "php-parallel-lint/php-console-highlighter": "0.5.0",
-    "php-parallel-lint/php-parallel-lint": "1.3.1",
-    "phpunit/phpunit": "^8.5"
-  },
-  "autoload": {
-    "psr-4": {
-      "MediaWiki\\Extension\\Gtm\\": "includes/",
-      "MediaWiki\\Extension\\Gtm\\Tests\\": "tests/"
-    }
-  },
-  "scripts": {
-    "test": [
-      "parallel-lint . --exclude vendor",
-      "phpunit",
-      "covers-validator",
-      "@phpcs",
-      "minus-x check ."
-    ],
-    "cover": "phpunit --coverage-html coverage",
-    "fix": [
-      "minus-x fix .",
-      "phpcbf"
-    ],
-    "phpcs": "phpcs -sp"
-  },
-  "bin-dir" : "/vendor/bin/",
-  "extra": {
-    "installer-name": "Gtm"
-  }
+	"name": "harugon/gtm",
+	"type": "mediawiki-extension",
+	"description": "Google Tag Manager extension for MediaWiki",
+	"keywords": [
+		"MediaWiki",
+		"Google Tag Manager"
+	],
+	"license": "MIT",
+	"authors": [
+		{
+			"name": "harugon",
+			"email": "info@harugon.com",
+			"role": "Developer"
+		}
+	],
+	"require": {
+		"php": ">=8.1",
+		"composer/installers": "^1.0 || ^2.0"
+	},
+	"require-dev": {
+		"mediawiki/mediawiki-codesniffer": "43.0.0",
+		"mediawiki/minus-x": "1.1.3",
+		"php-parallel-lint/php-console-highlighter": "1.0.0",
+		"php-parallel-lint/php-parallel-lint": "1.4.0"
+	},
+	"autoload": {
+		"psr-4": {
+			"MediaWiki\\Extension\\Gtm\\": "includes/"
+		}
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"MediaWiki\\Extension\\Gtm\\Tests\\": "tests/phpunit/"
+		}
+	},
+	"scripts": {
+		"test": [
+			"parallel-lint . --exclude vendor",
+			"@phpcs",
+			"minus-x check ."
+		],
+		"fix": [
+			"minus-x fix .",
+			"phpcbf"
+		],
+		"phpcs": "phpcs -sp --cache"
+	},
+	"extra": {
+		"installer-name": "Gtm"
+	}
 }
