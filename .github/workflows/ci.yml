@@ -6,9 +6,9 @@ jobs:
     strategy:
       matrix:
         include:
-          - mediawiki_version: 1_35
-          - mediawiki_version: 1_36
-          - mediawiki_version: 1_37
+          - mediawiki_version: 1_43
+          - mediawiki_version: 1_45
+          - mediawiki_version: 1_46
     env:
       EXT_NAME: Gtm
     steps:
@@ -16,8 +16,8 @@ jobs:
         run: |
           sudo systemctl start mysql.service
           mysql -uroot -h127.0.0.1 -proot -e 'CREATE DATABASE IF NOT EXISTS mediawiki;'
-      - name: Setup PHP 7.4
-        run: sudo update-alternatives --set php /usr/bin/php7.4
+      - name: Setup PHP 8.3
+        run: sudo update-alternatives --set php /usr/bin/php8.3
       - name: MediaWiki
         uses: actions/checkout@v2
         with:

@@ -9,8 +9,8 @@ jobs:
     env:
       EXT_NAME: Gtm
     steps:
-      - name: Setup PHP 7.4
-        run: sudo update-alternatives --set php /usr/bin/php7.4
+      - name: Setup PHP 8.3
+        run: sudo update-alternatives --set php /usr/bin/php8.3
       - name: Extract branch name
         id: extract_branch
         run: echo "##[set-output name=tag;]$(echo ${GITHUB_REF#refs/tags/})"
