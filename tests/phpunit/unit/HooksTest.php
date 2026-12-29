@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace MediaWiki\Extension\Gtm\Test;
+namespace MediaWiki\Extension\Gtm\Test\Unit;
 
 use MediaWiki\Config\HashConfig;
 use MediaWiki\Extension\Gtm\Hooks;

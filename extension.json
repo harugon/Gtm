@@ -13,8 +13,10 @@
     "Gtm": ["i18n"]
   },
   "AutoloadNamespaces": {
-    "MediaWiki\\Extension\\Gtm\\": "includes/",
-    "MediaWiki\\Extension\\Gtm\\test\\": "test/"
+    "MediaWiki\\Extension\\Gtm\\": "includes/"
+  },
+  "TestAutoloadNamespaces": {
+    "MediaWiki\\Extension\\Gtm\\Test\\Unit\\": "tests/phpunit/unit/"
   },
   "HookHandlers": {
     "main": {
