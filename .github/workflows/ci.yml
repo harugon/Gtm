@@ -1,48 +1,48 @@
 name: CI
 on: [push]
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - mediawiki_version: 1_43
           - mediawiki_version: 1_45
           - mediawiki_version: 1_46
+          - mediawiki_version: 1_47
     env:
       EXT_NAME: Gtm
     steps:
-      - name: MySQL
-        run: |
-          sudo systemctl start mysql.service
-          mysql -uroot -h127.0.0.1 -proot -e 'CREATE DATABASE IF NOT EXISTS mediawiki;'
       - name: Setup PHP 8.3
-        run: sudo update-alternatives --set php /usr/bin/php8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, calendar, pdo_sqlite
+          coverage: none
+          tools: composer:v2
       - name: MediaWiki
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
         with:
           repository: wikimedia/mediawiki
           ref: REL${{ matrix.mediawiki_version }}
           path: ./w
-      - name: MediaWik install
+      - name: MediaWiki install
         run: |
-          composer install --prefer-dist --no-progress --no-suggest
-          php maintenance/install.php --dbname=mediawiki --dbserver="127.0.0.1" --dbuser=root --dbpass=root --lang=ja --pass=7M3p8JZMhm "Wiki Name" "Admin"
+          composer install --prefer-dist --no-progress --no-interaction
+          php maintenance/install.php --dbtype=sqlite --dbpath="$RUNNER_TEMP" --lang=ja --pass=7M3p8JZMhm "Wiki Name" "Admin"
         working-directory: ./w
-      - name: Extenion
-        uses: actions/checkout@v2
+      - name: Extension
+        uses: actions/checkout@v4
         with:
           path: ./w/extensions/${{ env.EXT_NAME }}
-      - name: Extension install
-        run: |
-          composer install
-        working-directory: ./w/extensions/${{ env.EXT_NAME }}
       - name: LocalSettings install
         run: |
           echo 'wfLoadExtension( "${{ env.EXT_NAME }}" );' >> LocalSettings.php
         working-directory: ./w
+      # tests/phpunit/phpunit.php は MediaWiki 1.46 で削除されたため、composer から実行する
       - name: Run Tests
-        run: >
-          php tests/phpunit/phpunit.php extensions/Gtm/tests/GtmHooksTest.php
+        run: composer phpunit:entrypoint -- extensions/${{ env.EXT_NAME }}/tests/phpunit/unit
         working-directory: ./w
-    # Add a test script to composer.json, for ins
