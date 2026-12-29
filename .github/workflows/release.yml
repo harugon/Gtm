@@ -15,6 +15,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: ./${{ env.EXT_NAME }}
+          # .git ごと配布ファイルに入るため、GitHub のトークンを残さない
+          persist-credentials: false
       - name: tar.gz
         run: tar -zcvf "$EXT_NAME-$TAG.tar.gz" "$EXT_NAME"
       - name: Upload Release
