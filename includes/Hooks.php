@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace MediaWiki\Extension\Gtm;
 
 use Config;
-use Html;
+use MediaWiki\Html\Html;
 use MediaWiki\Hook\BeforePageDisplayHook;
 use MediaWiki\Hook\SkinAfterBottomScriptsHook;
 use OutputPage;
