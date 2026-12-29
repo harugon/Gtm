@@ -38,10 +38,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: ./w/extensions/${{ env.EXT_NAME }}
-      # リリース用のワークフローと同じ手順
-      - name: Extension install
-        run: composer install --no-dev --no-interaction
-        working-directory: ./w/extensions/${{ env.EXT_NAME }}
       - name: LocalSettings install
         run: |
           echo 'wfLoadExtension( "${{ env.EXT_NAME }}" );' >> LocalSettings.php

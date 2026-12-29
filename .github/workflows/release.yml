@@ -12,18 +12,9 @@ jobs:
       EXT_NAME: Gtm
       TAG: ${{ github.event.release.tag_name }}
     steps:
-      - name: Setup PHP 8.3
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          coverage: none
-          tools: composer:v2
       - uses: actions/checkout@v4
         with:
           path: ./${{ env.EXT_NAME }}
-      - name: Install dependencies
-        run: composer install --no-dev --no-interaction
-        working-directory: ./${{ env.EXT_NAME }}
       - name: tar.gz
         run: tar -zcvf "$EXT_NAME-$TAG.tar.gz" "$EXT_NAME"
       - name: Upload Release
